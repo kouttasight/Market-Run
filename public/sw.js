@@ -1,0 +1,3 @@
+// Notifications only: never cache authenticated APIs or serve a stale game bundle.
+self.addEventListener('push',event=>{let data={};try{data=event.data?.json()||{};}catch{}event.waitUntil(self.registration.showNotification(String(data.title||'MARKET RUN').slice(0,100),{body:String(data.body||'Your market news is ready.').slice(0,500),icon:'/icon-192.png',badge:'/icon-192.png',tag:String(data.tag||'oya-update'),data:{url:'/'}}));});
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const match=windows.find(c=>new URL(c.url).origin===self.location.origin);if(match)return match.focus();return self.clients.openWindow('/');})());});

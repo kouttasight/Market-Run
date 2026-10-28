@@ -1,0 +1,107 @@
+[
+  {
+    "asset": "street",
+    "file": "street.webp",
+    "bytes": 289374,
+    "sha256": "5443cfeaa4bd1315c0225f882c531c25a1fe8ce38581cb359ebae39e66c5be38",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "decorArt",
+    "file": "decorArt.webp",
+    "bytes": 310466,
+    "sha256": "bc7da4f56f96836eb33cc848ca4e8c9a344f3205d33847ca1673cb116d1d91f1",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "teniRun",
+    "file": "teniRun.webp",
+    "bytes": 152748,
+    "sha256": "72f21f53a01682bc401a3370c132f65904e7719a9228c0b4ff611c0a6498449b",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "teniActions",
+    "file": "teniActions.webp",
+    "bytes": 290054,
+    "sha256": "02b05ce11acdbf769b8a9cdf2da2bd5f5d9ed6c51ad640a37cf192861bf61c17",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "jumpArt",
+    "file": "jumpArt.webp",
+    "bytes": 174018,
+    "sha256": "871e8ba1c2da6daa984306f2bb9a720a31a0745fc9f3ea880c2baed31335a806",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "stumbleArt",
+    "file": "stumbleArt.webp",
+    "bytes": 187288,
+    "sha256": "545dc5e61e04fec576ef19a4525c4659cd1dfbde875598083bb54f1aed48b63d",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "fallArt",
+    "file": "fallArt.webp",
+    "bytes": 168400,
+    "sha256": "51e6c3a2f499a7c77ecbf686fe7a25e97a8e63d021140045753cc3b0e4151e70",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "facadeArt",
+    "file": "facadeArt.webp",
+    "bytes": 250974,
+    "sha256": "ef3761ea6ca6ac76169ced2328057321f8b55e857aa79642ee00b725df66c565",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "busArt",
+    "file": "busArt.webp",
+    "bytes": 102022,
+    "sha256": "ca4253da4ffe7d8c8f2abff2a62ed59b075c6d966d943b5ac4a3ff4534641052",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "propArt",
+    "file": "propArt.webp",
+    "bytes": 140218,
+    "sha256": "ca0b57d655da0f94483620a07371d74969091999bffb7dc25a3f1bda1bd17e84",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "slideArt",
+    "file": "slideArt.webp",
+    "bytes": 81944,
+    "sha256": "a9c73c368d236ac8be4e66b52d98f009f15b7656e2c812c5010c804ba7e4514d",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "policeArt",
+    "file": "policeArt.webp",
+    "bytes": 140898,
+    "sha256": "132e9e35ed8331c6b030c8642d4c5c6ad49e4b8a5e7122608931a674cbef1d1f",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "dogArt",
+    "file": "dogArt.webp",
+    "bytes": 98266,
+    "sha256": "acdb2918bbeb88eaa3fb267c9ae1bc60f7b2b6fb2bd7ea6b0abb6f8a9ff38191",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "gaitArt",
+    "file": "gaitArt.webp",
+    "bytes": 149950,
+    "sha256": "49bbd1678934ff41f5105944dfa4976d7845a7bd31c3c49fa4ad92fecac7292d",
+    "matches_pre_3d_backup": true
+  },
+  {
+    "asset": "slideSequenceArt",
+    "file": "slideSequenceArt.webp",
+    "bytes": 351512,
+    "sha256": "bf50094dbeb38dfff1161af1a5661f10e1d99d9467a3d090e9f5b4d302cbde82",
+    "matches_pre_3d_backup": true
+  }
+]

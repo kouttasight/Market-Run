@@ -1,0 +1,25 @@
+node_modules/
+.netlify/
+.env
+.env.*
+!.env.example
+
+# Local Cloudflare credentials, databases and development state
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Private migration exports must never enter source control
+private-data/
+backups/
+*.sqlite
+*.sqlite-*
+*.db
+*.log
+
+# Rebuilt from game.html and client sources
+public/index.html
+public/online.js
+public/radio.js
+server/runner-simulation.js

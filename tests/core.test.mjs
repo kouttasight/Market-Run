@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {createApi} from '../server/core.mjs';
+let time=100000,seq=0,deleted=[];
+class MemoryStore{map=new Map();version=0;async get(k){const v=this.map.get(k);return v?structuredClone(v):null;}async put(k,data,etag){const old=this.map.get(k);if((old?.etag??null)!==etag)return false;this.map.set(k,{data:structuredClone(data),etag:String(++this.version)});return true;}async list(prefix,limit){return [...this.map.keys()].filter(k=>k.startsWith(prefix)).slice(0,limit).map(key=>({key}));}}
+const store=new MemoryStore(),api=createApi({store,ownerId:'owner',now:()=>time,uuid:()=>`ticket-${++seq}`,deleteIdentity:async id=>deleted.push(id)}),u={id:'player'},v={id:'other'},owner={id:'owner'};
+const profile={name:'Kunle',progress:{cash:100,stock:1,day:1,best:0,bagLevel:0,signLevel:0},career:{version:2,characters:['kunle'],settings:{music:true},rewardLedger:[]}};
+async function call(path,method='GET',body,user=u,origin='https://game.test'){const r=await api(new Request('https://game.test/api'+path,{method,headers:{origin,'Content-Type':'application/json'},...(body!==undefined?{body:JSON.stringify(body)}:{})}),user);return {status:r.status,...await r.json()};}
+assert.equal((await call('/me','GET',undefined,null)).signedIn,false);
+assert.equal((await call('/save','PUT',{revision:0,profile},null)).status,401);
+assert.equal((await call('/import','POST',{importId:'local',profile},u,'https://evil.test')).status,403);
+assert.equal((await call('/import','POST',{importId:'local',profile})).revision,1);
+assert.equal((await call('/import','POST',{importId:'local',profile})).duplicate,true);
+assert.equal((await call('/import','POST',{importId:'different',profile})).status,409);
+assert.equal((await call('/me','GET',undefined,v)).account.profile,null);
+const saves=await Promise.all([call('/save','PUT',{revision:1,profile:{...profile,progress:{...profile.progress,cash:110}}}),call('/save','PUT',{revision:1,profile:{...profile,progress:{...profile.progress,cash:120}}})]);
+assert.deepEqual(saves.map(x=>x.status).sort(),[200,409]);
+assert.equal((await call('/me')).account.revision,2);
+assert.equal((await call('/save','PUT',{revision:2,profile:{...profile,progress:{...profile.progress,cash:-1}}})).status,400);
+assert.equal((await call('/leaderboard')).entries.length,0,'imported client scores cannot enter leaderboard');
+const run=await call('/runs/start','POST',{});assert.ok(run.ticket);
+assert.equal((await call('/runs/start','POST',{})).status,429);
+assert.equal((await call('/runs/finish','POST',{ticket:run.ticket,score:100,distance:10,coins:4,durationMs:10000},v)).status,409);
+assert.equal((await call('/runs/finish','POST',{ticket:run.ticket,score:100,distance:10,coins:4,durationMs:10000})).status,400);
+time+=10000;assert.equal((await call('/runs/finish','POST',{ticket:run.ticket,score:100,distance:10,coins:4,durationMs:10000})).accepted,true);
+assert.equal((await call('/runs/finish','POST',{ticket:run.ticket,score:9999,distance:10,coins:4,durationMs:10000})).duplicate,true);
+assert.equal((await call('/leaderboard')).entries[0].score,100);
+assert.equal((await call('/admin/stats')).status,403);
+assert.equal((await call('/admin/stats','GET',undefined,owner)).runsCompleted,1);
+assert.equal((await call('/admin/announcements','POST',{title:'Market day',body:'Hello'})).status,403);
+const announcement=await call('/admin/announcements','POST',{title:'Market day',body:'Hello'},owner);assert.ok(announcement.id);
+assert.equal((await call('/notifications')).unread,3);
+await call('/notifications/read','POST',{ids:[]});assert.equal((await call('/notifications')).unread,0);
+await call('/notifications/clear','POST',{ids:[]});assert.equal((await call('/notifications')).items.length,0);
+await call('/preferences','PUT',{rewards:false,updates:false});assert.equal((await call('/me')).account.preferences.updates,false);
+assert.equal((await call('/account','DELETE',{confirmation:'wrong'})).status,400);
+assert.equal((await call('/account','DELETE',{confirmation:'DELETE'})).ok,true);assert.deepEqual(deleted,['player']);
+assert.equal((await call('/save','PUT',{revision:2,profile})).status,409);
+assert.equal((await call('/leaderboard')).entries.length,0);
+console.log('PASS: auth isolation, CSRF, idempotent import, concurrent CAS, validation, run tickets, time checks, duplicate settlement, owner checks, inbox, preferences, deletion tombstone.');
+

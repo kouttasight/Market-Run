@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {registrationService} from '../server/registration.mjs';
+class Store{map=new Map();seq=0;async get(k){return structuredClone(this.map.get(k)||null);}async put(k,data,etag){const old=this.map.get(k);if((old?.etag??null)!==etag)return false;this.map.set(k,{data:structuredClone(data),etag:String(++this.seq)});return true;}}
+const store=new Store();let time=100000;
+const webauthn={generateRegistrationOptions:async()=>({challenge:'challenge'}),verifyRegistrationResponse:async({response,expectedOrigin,requireUserVerification})=>{assert.equal(expectedOrigin,'https://game.test');assert.equal(requireUserVerification,true);if(response?.bad)throw Error('bad');return {verified:true,registrationInfo:{credential:{id:response.id,publicKey:Uint8Array.of(1,2,3),counter:0}}};},generateAuthenticationOptions:async()=>({challenge:'challenge'}),verifyAuthenticationResponse:async({response,requireUserVerification})=>{assert.equal(requireUserVerification,true);if(response.bad)throw Error('bad');return {verified:true,authenticationInfo:{newCounter:1}};}};
+const auth=registrationService({store,origin:'https://game.test',now:()=>time,webauthn});
+const req=(path,body,origin='https://game.test')=>new Request('https://game.test/api/auth/'+path,{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)});
+const call=async(path,b={},user=null)=>auth.route(req(path,b),user,'test');
+await assert.rejects(()=>auth.route(req('register/options',{username:'Person'},'https://evil.test'),null,'test'),e=>e.status===403);
+const first=(await call('register/options',{username:'Runner'})).body;
+const second=(await call('register/options',{username:'runner'})).body;
+const results=await Promise.allSettled([call('register/verify',{attempt:first.attempt,response:{id:'cred1'}}),call('register/verify',{attempt:second.attempt,response:{id:'cred2'}})]);
+assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.equal(results.filter(r=>r.status==='rejected'&&r.reason.code==='USERNAME_TAKEN').length,1);
+const signed=results.find(r=>r.status==='fulfilled').value;assert.ok(signed.headers['Set-Cookie'].includes('HttpOnly; Secure; SameSite=Lax'));assert.equal(signed.body.recoveryCode.length,43);
+const cookie=signed.headers['Set-Cookie'].split(';')[0];const user=await auth.resolve(new Request('https://game.test',{headers:{cookie}}));assert.ok(user?.id);assert.equal(await auth.resolve(new Request('https://game.test',{headers:{cookie:'__Host-market-session=fake'}})),null);
+await assert.rejects(()=>call('register/verify',{attempt:first.attempt,response:{id:'cred1'}}),e=>e.code==='CHALLENGE');
+let ranks=await auth.leaderboard(new URL('https://game.test/api/leaderboard?mode=all'),user);assert.equal(ranks.totalPlayers,1);assert.equal(ranks.entries[0].score,0);assert.equal(ranks.myRank,1);assert.ok(!JSON.stringify(ranks).includes('recovery'));
+for(let i=0;i<110;i++){time++;await auth.ensurePlayer({id:'legacy'+i},'Runner_'+i);}
+ranks=await auth.leaderboard(new URL('https://game.test/api/leaderboard?mode=all&page=4'),user);assert.equal(ranks.entries.length,11);assert.equal(ranks.totalPlayers,111);assert.equal(ranks.hasNext,false);
+assert.equal((await auth.leaderboard(new URL('https://game.test/api/leaderboard?mode=all&q=runner_109'),user)).entries.length,1);
+await auth.rankUpsert({id:user.id,username:user.username,score:99,games:1});await auth.rankUpsert({id:user.id,username:user.username,score:1,games:1});assert.equal((await auth.leaderboard(new URL('https://game.test/api/leaderboard'),user)).myBest,99);
+await call('logout',{},user);assert.equal(await auth.resolve(new Request('https://game.test',{headers:{cookie}})),null);
+const options=(await call('login/options')).body;time+=300001;await assert.rejects(()=>call('login/verify',{attempt:options.attempt,response:{id:'cred1'}}),e=>e.code==='CHALLENGE');
+console.log('PASS: case-insensitive concurrent username claims, UV/origin verification contract, one-use challenges, secure session cookie, logout, zero-score entries, 111-player pagination/search and stable best scores. Cryptography is delegated to SimpleWebAuthn; real device ceremony is a separate check.');
+
+// Passkey-only signup does not collect or store an email, and conversion keeps the old player ID.
+const migrationStore=new Store(),migration=registrationService({store:migrationStore,origin:'https://game.test',webauthn});
+const migrate=(path,b={},user=null)=>migration.route(req(path,b),user,'migration-test');
+await assert.rejects(()=>migrate('register/options',{username:'NewUser',email:'private@example.com'}),e=>e.code==='PASSKEY_ONLY');
+await assert.rejects(()=>migrate('register/options',{username:'NewUser',password:'unused'}),e=>e.code==='PASSKEY_ONLY');
+const registration=(await migrate('register/options',{username:'NoEmail'})).body;
+await migrate('register/verify',{attempt:registration.attempt,response:{id:'no-email-credential'}});
+for(const [key,value] of migrationStore.map)if(key.startsWith('auth/')||key.startsWith('challenges/'))assert.ok(!Object.hasOwn(value.data,'email'),'New auth/challenge records have no email field');
+const legacy={id:'old-player',provider:'identity',roles:['admin']};await migration.ensurePlayer(legacy,'ExistingRunner');
+const old=await migrationStore.get('players/old-player');old.data.profile={progress:{cash:2468},career:{character:'teni'}};await migrationStore.put('players/old-player',old.data,old.etag);
+const saved=structuredClone((await migrationStore.get('players/old-player')).data);
+await assert.rejects(()=>migrate('link/options'),e=>e.status===401);
+const cross=(await migrate('link/options',{},legacy)).body;
+await assert.rejects(()=>migrate('link/verify',{attempt:cross.attempt,response:{id:'stolen'}},{id:'different-player',provider:'identity'}),e=>e.status===403);
+const bad=(await migrate('link/options',{},legacy)).body;
+await assert.rejects(()=>migrate('link/verify',{attempt:bad.attempt,response:{id:'bad',bad:true}},legacy),e=>e.code==='PASSKEY');
+const option=(await migrate('link/options',{},legacy)).body;
+const linked=await migrate('link/verify',{attempt:option.attempt,response:{id:'linked-credential'}},legacy);
+assert.equal(linked.body.linked,true);assert.equal(linked.body.recoveryCode.length,43);
+const migratedUser=await migration.resolve(new Request('https://game.test',{headers:{cookie:linked.headers['Set-Cookie'].split(';')[0]}}));
+assert.equal(migratedUser.id,'old-player');assert.equal(migratedUser.provider,'passkey');assert.deepEqual(migratedUser.roles,['admin']);
+assert.deepEqual((await migrationStore.get('players/old-player')).data,saved,'Conversion does not rewrite saved progress or scores');
+await assert.rejects(()=>migrate('link/options',{},legacy),e=>e.code==='PASSKEY_EXISTS');
+await assert.rejects(()=>migrate('link/verify',{attempt:option.attempt,response:{id:'linked-credential'}},legacy),e=>e.code==='CHALLENGE');
+console.log('PASS: no email/password signup, no new email storage, verified one-time legacy conversion, same account/progress/roles, cross-account and invalid-signature rejection.');
