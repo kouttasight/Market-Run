@@ -4,7 +4,7 @@ Live game: https://market-run.ajayikk2323.workers.dev/
 
 This repository preserves the complete existing game, including the latest realistic Okada artwork. GitHub is the source of truth for future updates. The original Netlify service and records remain intact for rollback.
 
-The Cloudflare adapter includes accounts, saves, verified rankings, radio and notifications. Production account registration, signed passkey login, saving, daily rewards, valid/forged gameplay replay, duplicate finish, recovery and logout were verified on the new HTTPS host using a disposable test account. Radio and VAPID secrets are installed. Physical phone passkey prompts, push delivery and FPS were not tested. Automatic GitHub deployment is pending GitHub's account confirmation.
+The Cloudflare adapter includes accounts, saves, verified rankings, radio and notifications. Production account registration, signed passkey login, saving, daily rewards, valid/forged gameplay replay, duplicate finish, recovery and logout were verified on the new HTTPS host using a disposable test account. Radio and VAPID secrets are installed. The live radio catalogue returns HTTP 200 and 100 playable Nigerian stations on its first page. Redirects are rejected using Workers-compatible manual redirect handling, preserving credential isolation. Physical phone passkey prompts, push delivery and FPS were not tested. Automatic GitHub deployment is pending GitHub's account confirmation.
 
 ## Required before switching traffic
 

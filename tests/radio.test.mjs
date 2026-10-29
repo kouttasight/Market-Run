@@ -4,7 +4,7 @@ import {createRadioRoute,cleanStation} from '../server/radio.mjs';
 import {RadioPlayer} from '../client/radio-player.mjs';
 const station={id:'test-radio',name:'Test station',countryCode:'NG',streamUrl:'https://stream.example/live',tags:['news']};
 test('Catalogue uses documented bearer auth, paginates, caches and never returns the secret',async()=>{
- let calls=0,now=0;const key='TEST_SECRET_ONLY',route=createRadioRoute({getKey:()=>key,now:()=>now,fetcher:async(url,options)=>{calls++;assert.equal(new URL(url).origin,'https://fm.puzzofme.com');assert.equal(options.headers.Authorization,'Bearer '+key);assert.equal(options.redirect,'error');return Response.json({data:[station,{...station,id:'bad',streamUrl:'http://unsafe.test/live'},{...station,id:'leak',name:key}],pagination:{nextOffset:100},meta:{stale:false}});}});
+ let calls=0,now=0;const key='TEST_SECRET_ONLY',route=createRadioRoute({getKey:()=>key,now:()=>now,fetcher:async(url,options)=>{calls++;assert.equal(new URL(url).origin,'https://fm.puzzofme.com');assert.equal(options.headers.Authorization,'Bearer '+key);assert.equal(options.redirect,'manual');return Response.json({data:[station,{...station,id:'bad',streamUrl:'http://unsafe.test/live'},{...station,id:'leak',name:key}],pagination:{nextOffset:100},meta:{stale:false}});}});
  const req=()=>new Request('https://game.test/api/radio/stations?offset=0');
  const [a,b]=await Promise.all([route(req()),route(req())]);assert.equal(calls,1);const json=await a.json();assert.equal(json.stations.length,1);assert.equal(json.nextOffset,100);assert.equal(JSON.stringify(json).includes(key),false);assert.equal(b.status,200);
  await route(req());assert.equal(calls,1);now=300001;await route(req());assert.equal(calls,2);
@@ -12,6 +12,10 @@ test('Catalogue uses documented bearer auth, paginates, caches and never returns
  assert.equal((await route(new Request('https://game.test/api/radio/stations',{method:'POST'}))).status,405);
  assert.equal(cleanStation({...station,streamUrl:'https://user:password@host.test'}),null);
  const bad=createRadioRoute({getKey:()=>key,fetcher:async()=>Response.json({error:key},{status:401})});const error=await bad(req());assert.equal(error.status,503);assert.equal((await error.text()).includes(key),false);
+});
+test('Provider redirects are rejected without forwarding the API credential',async()=>{
+ let calls=0;const route=createRadioRoute({getKey:()=> 'TEST_ONLY',fetcher:async(url,options)=>{calls++;assert.equal(options.redirect,'manual');return new Response(null,{status:302,headers:{location:'https://elsewhere.example/'}});}});
+ assert.equal((await route(new Request('https://game.test/api/radio/stations'))).status,503);assert.equal(calls,1);
 });
 class AudioStub{
  events={};src='';volume=1;muted=false;paused=true;playCalls=0;failure=null;

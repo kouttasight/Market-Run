@@ -11,7 +11,7 @@ const json=(body,status=200,headers={})=>Response.json(body,{status,headers:{'Ca
 // Durable Objects provide the CPU budget for real replay verification on the free plan.
 // The front Worker only routes requests; static game assets never invoke the object.
 export class MarketApi extends DurableObject {
-  constructor(ctx,env){super(ctx,env);this.env=env;this.store=d1Store(env.DB);this.radio=createRadioRoute({getKey:()=>env.NIGERIAN_RADIO_API_KEY,fetcher:async(url,options)=>{try{const r=await fetch(url,options);if(!r.ok)console.warn(JSON.stringify({event:'radio_provider_http',status:r.status}));return r;}catch(e){console.warn(JSON.stringify({event:'radio_provider_network',type:e.name}));throw e;}}});}
+  constructor(ctx,env){super(ctx,env);this.env=env;this.store=d1Store(env.DB);this.radio=createRadioRoute({getKey:()=>env.NIGERIAN_RADIO_API_KEY,fetcher:async(url,options)=>{try{const r=await fetch(url,options);if(!r.ok)console.warn(JSON.stringify({event:'radio_provider_http',status:r.status}));return r;}catch(e){console.warn(JSON.stringify({event:'radio_provider_network',type:e.name,detail:String(e.message).replaceAll(env.NIGERIAN_RADIO_API_KEY||'__absent_key__','[redacted]').slice(0,250)}));throw e;}}});}
   async handle(request){
     try{
       const env=this.env,store=this.store,url=new URL(request.url),path=url.pathname;
@@ -45,7 +45,7 @@ export class MarketApi extends DurableObject {
     // Use standard fetch for delivery; web-push supplies encrypted payload and VAPID headers.
     return sendDuePush(this.store,this.env,Date.now(),async(subscription,payload,options)=>{
       const details=webpush.generateRequestDetails(subscription,payload,options);
-      const response=await fetch(details.endpoint,{method:details.method,headers:details.headers,body:details.body,redirect:'error',signal:AbortSignal.timeout(8000)});
+      const response=await fetch(details.endpoint,{method:details.method,headers:details.headers,body:details.body,redirect:'manual',signal:AbortSignal.timeout(8000)});
       if(!response.ok)throw Object.assign(new Error('Push delivery failed'),{statusCode:response.status});
       return {statusCode:response.status};
     });

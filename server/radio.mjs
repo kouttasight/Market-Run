@@ -22,7 +22,9 @@ export function createRadioRoute({getKey=()=>process.env.NIGERIAN_RADIO_API_KEY,
    let data=cached?.until>now()?cached.data:null;
    if(!data){
     if(!pending.has(offset))pending.set(offset,(async()=>{
-     const res=await fetcher('https://fm.puzzofme.com/api/v1/stations?countryCode=NG&limit=100&offset='+offset,{headers:{Authorization:'Bearer '+key,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
+     // Manual mode works on both Workers and Node. Non-2xx responses below are
+     // rejected, so redirects can never forward the private Authorization header.
+     const res=await fetcher('https://fm.puzzofme.com/api/v1/stations?countryCode=NG&limit=100&offset='+offset,{headers:{Authorization:'Bearer '+key,Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)});
      if(!res.ok)throw Error('Provider unavailable');
      const body=await res.json();if(!Array.isArray(body.data))throw Error('Invalid catalogue');
      const next=body.pagination?.nextOffset;
