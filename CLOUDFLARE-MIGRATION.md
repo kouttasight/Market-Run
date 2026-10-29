@@ -6,8 +6,10 @@ This repository preserves the complete existing game, including the latest reali
 
 ## Required before switching traffic
 
-1. Port the API storage adapter from Netlify Blobs to Cloudflare D1 with conditional writes, preserving account IDs, revisions and record keys.
-2. Adapt deterministic run replay to the Cloudflare runtime and measure its CPU usage against the selected plan. Do not accept unverified runs as verified leaderboard entries.
+Preparation completed locally: the D1 record adapter and schema preserve JSON payloads and conditional writes; tests cover duplicate creates, stale saves, deletion/recreation, literal prefixes and daily-reward idempotency. A build-generated portable replay module now matches the existing VM verifier and rejects tampering. These components are not yet wired into a deployed Worker; CPU budget, account transfer and runtime integration remain unverified.
+
+1. Wire the tested D1 adapter into the Cloudflare API, preserving account IDs, revisions and record keys.
+2. Verify the portable deterministic replay in the actual Cloudflare runtime and measure CPU usage against the selected plan. Background verification may be needed for the free plan; do not accept unverified runs as verified leaderboard entries.
 3. Export the existing server records privately, import them into the replacement database and reconcile counts and saved progress. Keep a recoverable backup outside Git.
 4. Configure radio, VAPID and owner settings as server secrets. Never commit credentials or player exports.
 5. Handle the new domain explicitly: old passkeys are scoped to the Netlify domain. Test recovery-code registration on the replacement domain against migrated records. Browser-only saves and push subscriptions also need an explicit transfer/re-enrolment path.
