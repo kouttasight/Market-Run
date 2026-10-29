@@ -1,17 +1,17 @@
 # MARKET RUN
 ## Run the Streets. Rule the Market.
 
-**The latest realistic Okada artwork is included in this source. Its Netlify deployment was blocked by the hosting quota. GitHub/Cloudflare migration is in preparation; see CLOUDFLARE-MIGRATION.md.**
+**Live on Cloudflare: https://market-run.ajayikk2323.workers.dev/** The latest realistic Okada artwork is included. Existing player records have been migrated; see CLOUDFLARE-MIGRATION.md for account recovery and verification details.
 
 An original Nigerian market endless runner with restored detailed perspective scenery, animated character artwork, pooled market blocks, three lanes, coins, power-ups, missions, My Stall, daily rewards, live Nigerian radio and registered player rankings.
 
 ## Live game and deployment
 
-Use https://marketrun.netlify.app/ for the complete game. Keep this existing Netlify project and domain to preserve existing browser saves, cloud accounts, passkeys and the Blob store.
+Use https://market-run.ajayikk2323.workers.dev/ for the complete game. The original https://marketrun.netlify.app/ project and its data remain as the migration backup. Existing players need their recovery code to create a passkey on the new domain.
 
-The complete source package requires a Netlify build; a static HTML upload does not deploy its secure account and radio functions. Do not replace the live deployment with a front-end-only drag-and-drop upload.
+The complete source includes Cloudflare and legacy Netlify server adapters. A static HTML upload does not deploy secure account and radio functions. Do not replace production with the visual preview fixture.
 
-Install Node.js 22.12 or later, then run `npm ci`, `npm run build`, `npm test`. Link the existing Netlify site and deploy with `npx netlify-cli deploy --prod`. Build settings and functions are included in netlify.toml. No private credentials are included in this download.
+Install Node.js 22.12 or later, then run `npm ci`, `npm run build`, `npm test` and `npx wrangler deploy`. Keep the existing Worker, database binding and canonical origin. No private credentials are included in source. GitHub checks changes automatically; automatic publication requires the separate Cloudflare GitHub connection.
 
 ## Accounts and progress
 
@@ -36,7 +36,7 @@ The legacy internal names `OyaGame`, `oya-market-profiles-v1` and `oya-market-ru
 
 ## Server settings
 
-The existing site already has radio and VAPID notification settings. Preserve NIGERIAN_RADIO_API_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT in Netlify environment variables. Never put private keys in HTML or commit them.
+Radio and VAPID notification settings are installed as Cloudflare Worker secrets. Preserve NIGERIAN_RADIO_API_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT. Never put private keys in HTML or commit them.
 
 For owner-only statistics and announcements, set OWNER_USER_ID to the owner's registered account ID, or retain a trusted Identity admin role. Public usernames never grant owner permissions. The registered-player count is visible in the leaderboard; owner activity figures are separate from anonymous website analytics.
 

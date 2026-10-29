@@ -1,12 +1,16 @@
-# Cloudflare migration — in preparation
+# Cloudflare migration — deployed
 
-This repository preserves the complete existing game, including the latest realistic Okada artwork. GitHub is the source of truth for future updates. The current production service remains on Netlify until the replacement is verified.
+Live game: https://market-run.ajayikk2323.workers.dev/
 
-**This is not yet a Cloudflare-compatible deployment.** Connecting only the public folder would omit accounts, saves, verified rankings, radio credentials and notifications.
+This repository preserves the complete existing game, including the latest realistic Okada artwork. GitHub is the source of truth for future updates. The original Netlify service and records remain intact for rollback.
+
+The Cloudflare adapter includes accounts, saves, verified rankings, radio and notifications. Production account registration, signed passkey login, saving, daily rewards, valid/forged gameplay replay, duplicate finish, recovery and logout were verified on the new HTTPS host using a disposable test account. Radio and VAPID secrets are installed. Physical phone passkey prompts, push delivery and FPS were not tested. Automatic GitHub deployment is pending GitHub's account confirmation.
 
 ## Required before switching traffic
 
-Preparation completed locally: the D1 record adapter and schema preserve JSON payloads and conditional writes; tests cover duplicate creates, stale saves, deletion/recreation, literal prefixes and daily-reward idempotency. A build-generated portable replay module now matches the existing VM verifier and rejects tampering. These components are not yet wired into a deployed Worker; CPU budget, account transfer and runtime integration remain unverified.
+Completed: D1 schema and conditional-write adapter; 102 original Netlify records imported and compared field-for-field, including revisions; all nine player records preserved, including six saved games with passkeys. Backups and service settings remain private and excluded from Git. The three other usernames have no saved cloud game and remain reserved. Netlify data has not been removed.
+
+The actual local Cloudflare runtime passes registration, signed passkey login, saves, daily-reward idempotency, exact gameplay replay, duplicate finish, recovery-code rotation, old-code rejection and logout. Software authenticators do not replace a physical-phone check. API requests use a session-specific Durable Object to keep expensive replay work separate between players; D1 conditional writes coordinate shared records. Notification delivery uses a separate object. No paid plan has been enabled.
 
 1. Wire the tested D1 adapter into the Cloudflare API, preserving account IDs, revisions and record keys.
 2. Verify the portable deterministic replay in the actual Cloudflare runtime and measure CPU usage against the selected plan. Background verification may be needed for the free plan; do not accept unverified runs as verified leaderboard entries.
@@ -22,4 +26,10 @@ Use Node.js 22.12 or newer. Run `npm ci`, `npm run build`, then `npm test`. Gene
 
 ## Candidate hosting design
 
-Cloudflare Workers with Static Assets and D1 can serve both the game and its API. Final deployment settings depend on replay runtime compatibility and measured resource usage. A free static hosting plan alone does not guarantee the existing backend fits within free compute limits.
+Cloudflare Workers with Static Assets, SQLite Durable Objects and D1 serve the game and its API. Free-plan quotas still apply; very long runs and large audiences have not been load-tested.
+
+For local runtime verification, apply `npx wrangler d1 migrations apply market-run --local`, start `npx wrangler dev --ip 127.0.0.1 --port 4182 --var APP_ORIGIN:http://127.0.0.1:4182`, then run `node scripts/test-cloudflare-local.mjs`. It tests only its own disposable account. The `--remote` flag explicitly targets the production origin configured in wrangler.jsonc.
+
+Existing players use **Recover a passkey account** with their username and recovery code to register a replacement passkey on the new domain, preserving their game and rank. They must save the replacement recovery code. Old notification subscriptions remain stored but are skipped until players enable notifications on the new host. Never restore the migration snapshot over newer active-game data.
+
+Future releases run `npm ci`, `npm run build`, `npm test`, then `npx wrangler deploy`, preserving the Worker name, D1 binding, canonical APP_ORIGIN and Worker secrets. GitHub automatic deployment is not connected yet.

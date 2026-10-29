@@ -24,7 +24,7 @@ export async function pushRoute(req,user,store,env=process.env){const path=new U
   let subscription;try{subscription=validateSubscription(body.subscription);}catch(e){return json({error:e.message},400);}
   const prefix='push/'+encodeURIComponent(user.id)+'/',key=prefix+hash(subscription.endpoint),existing=await store.get(key);
   if(!existing&&(await store.list(prefix,6)).length>=5)return json({error:'Limit of five devices reached. Disable push on an old device first.'},409);
-  if(!await store.put(key,{userId:user.id,subscription,createdAt:existing?.data.createdAt||Date.now()},existing?.etag??null))return json({error:'Subscription changed; retry'},409);
+  if(!await store.put(key,{userId:user.id,subscription,origin:new URL(req.url).origin,createdAt:existing?.data.createdAt||Date.now()},existing?.etag??null))return json({error:'Subscription changed; retry'},409);
   return json({ok:true});
 }
 // Runs on Netlify even when all game tabs are closed. At most one reward and one
@@ -35,6 +35,9 @@ export async function sendDuePush(store,env=process.env,now=Date.now(),send=webp
   const rows=await store.list('push/',501),announcements=(await store.get('announcements'))?.data?.items||[];let sent=0,failed=0;
   for(const row of rows.slice(0,500)){
     const sub=(await store.get(row.key))?.data;if(!sub)continue;
+    // Subscriptions belong to their original website. A hosting migration must
+    // wait for the player to enable notifications on the new domain.
+    if(env.APP_ORIGIN&&sub.origin!==env.APP_ORIGIN)continue;
     const account=(await store.get('players/'+encodeURIComponent(sub.userId)))?.data;
     if(!account||account.deleted){await store.delete(row.key);continue;}
     const messages=[];

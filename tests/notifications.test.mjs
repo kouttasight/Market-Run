@@ -12,6 +12,9 @@ const req=new Request('https://game.test/api/push/subscribe',{method:'POST',head
 await store.put('push/u/device',{userId:'u',subscription:s,createdAt:day-1000},null);
 let sends=0;const send=async()=>{sends++;};await sendDuePush(store,env,day,send);assert.equal(sends,0,'Already-claimed reward must not notify');
 const old=await store.get('players/u');old.data.profile.career.daily.date='2026-10-22';await store.put('players/u',old.data,old.etag);
+await sendDuePush(store,{...env,APP_ORIGIN:'https://new-game.test'},day,send);assert.equal(sends,0,'Migrated subscriptions must not notify from the old domain');
+const device=await store.get('push/u/device');device.data.origin='https://new-game.test';await store.put('push/u/device',device.data,device.etag);
+await sendDuePush(store,{...env,APP_ORIGIN:'https://other-game.test'},day,send);assert.equal(sends,0,'Subscriptions for a different domain remain inactive');
 await Promise.all([sendDuePush(store,env,day,send),sendDuePush(store,env,day,send)]);assert.equal(sends,1,'Concurrent scheduled jobs cannot repeat a reminder');
 await sendDuePush(store,env,day,send);assert.equal(sends,1);
 const a=await store.get('players/u');a.data.preferences.rewards=false;await store.put('players/u',a.data,a.etag);await sendDuePush(store,env,day+86400000,send);assert.equal(sends,1,'Opt-out is respected');
